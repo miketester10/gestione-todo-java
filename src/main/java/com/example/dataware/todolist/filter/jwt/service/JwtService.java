@@ -1,39 +1,38 @@
 package com.example.dataware.todolist.filter.jwt.service;
 
-import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.time.Duration;
 import java.util.Date;
 // import java.util.function.Function;
 
-import org.springframework.beans.factory.annotation.Value;
+import javax.crypto.SecretKey;
+
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.example.dataware.todolist.entity.User;
+import com.example.dataware.todolist.filter.jwt.JwtProperties;
 import com.example.dataware.todolist.filter.jwt.enums.TokenType;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
 
 @Service
 public class JwtService {
-    private final Key accessKey;
+    private final SecretKey accessKey;
     private final Duration accessExp;
-    private final Key refreshKey;
+    private final SecretKey refreshKey;
     private final Duration refreshExp;
 
     public JwtService(
-            @Value("${security.jwt.access-secret}") String ACCESS_SECRET,
-            @Value("${security.jwt.access-expiration}") Duration ACCESS_EXP,
-            @Value("${security.jwt.refresh-secret}") String REFRESH_SECRET,
-            @Value("${security.jwt.refresh-expiration}") Duration REFRESH_EXP) {
-        this.accessKey = Keys.hmacShaKeyFor(ACCESS_SECRET.getBytes(StandardCharsets.UTF_8));
-        this.accessExp = ACCESS_EXP;
-        this.refreshKey = Keys.hmacShaKeyFor(REFRESH_SECRET.getBytes(StandardCharsets.UTF_8));
-        this.refreshExp = REFRESH_EXP;
-
+            @Qualifier("accessKey") SecretKey accessKey,
+            @Qualifier("refreshKey") SecretKey refreshKey,
+            JwtProperties jwtProperties) {
+        this.accessKey = accessKey;
+        this.accessExp = jwtProperties.getAccessExpiration();
+        this.refreshKey = refreshKey;
+        this.refreshExp = jwtProperties.getRefreshExpiration();
     }
 
     // --- Generazione token ---

@@ -52,6 +52,7 @@ src/main/java/com/example/dataware/todolist/
 ├── TodolistApplication.java         # Avvio dell'applicazione Spring Boot
 ├── config/
 │   ├── EncryptionConfig.java        # Bean TextEncryptor per i refresh token
+│   ├── JwtConfig.java               # Bean per le chiavi di firma dei token JWT
 │   ├── PasswordEncoderConfig.java   # Bean PasswordEncoder con BCrypt
 │   ├── TikaConfig.java              # Bean Apache Tika per il rilevamento del tipo MIME
 │   ├── SecurityConfig.java          # Configurazione Spring Security
@@ -104,6 +105,7 @@ src/main/java/com/example/dataware/todolist/
 │   │   ├── service/
 │   │   │   └── JwtService.java      # Servizio gestione JWT (generazione e validazione)
 │   │   ├── JwtAccessFilter.java     # Filtro per validazione access token
+│   │   ├── JwtProperties.java       # Segreti e durate dei token JWT
 │   │   └── JwtRefreshFilter.java    # Filtro per validazione refresh token
 │   └── rateLimiter/
 │       ├── enums/
@@ -1065,7 +1067,9 @@ Il sistema utilizza due filtri separati per gestire i diversi tipi di token:
 
 ### Servizi Coinvolti
 
-- **JwtService**: Genera e valida i token JWT (access e refresh)
+- **JwtProperties** raggruppa le proprietà `security.jwt` e converte le durate in `Duration`.
+- **JwtConfig** crea due bean di tipo `SecretKey`, uno per gli access token (`accessKey`) e uno per i refresh token (`refreshKey`).
+- **JwtService** usa `@Qualifier` nel costruttore per distinguere le chiavi e genera e verifica i token con la chiave corrispondente.
 - **EncryptionConfig** crea il bean `TextEncryptor` di Spring Security Crypto usando `security.encryption.key` e `security.encryption.salt`.
 - **EncryptionService** riceve `TextEncryptor` tramite costruttore e lo usa per cifrare e decifrare i refresh token.
 - **AuthService**: Gestisce login, logout e refresh token, coordinando JwtService e EncryptionService
