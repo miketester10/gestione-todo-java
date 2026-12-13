@@ -51,6 +51,7 @@ Applicazione backend che fornisce un sistema completo di gestione di todo list c
 src/main/java/com/example/dataware/todolist/
 ├── TodolistApplication.java         # Avvio dell'applicazione Spring Boot
 ├── config/
+│   ├── EncryptionConfig.java        # Bean TextEncryptor per i refresh token
 │   ├── PasswordEncoderConfig.java   # Bean PasswordEncoder con BCrypt
 │   ├── TikaConfig.java              # Bean Apache Tika per il rilevamento del tipo MIME
 │   ├── SecurityConfig.java          # Configurazione Spring Security
@@ -1065,7 +1066,8 @@ Il sistema utilizza due filtri separati per gestire i diversi tipi di token:
 ### Servizi Coinvolti
 
 - **JwtService**: Genera e valida i token JWT (access e refresh)
-- **EncryptionService**: Crittografa e decrittografa i refresh token usando Spring Security Crypto
+- **EncryptionConfig** crea il bean `TextEncryptor` di Spring Security Crypto usando `security.encryption.key` e `security.encryption.salt`.
+- **EncryptionService** riceve `TextEncryptor` tramite costruttore e lo usa per cifrare e decifrare i refresh token.
 - **AuthService**: Gestisce login, logout e refresh token, coordinando JwtService e EncryptionService
 
 ### Sicurezza
