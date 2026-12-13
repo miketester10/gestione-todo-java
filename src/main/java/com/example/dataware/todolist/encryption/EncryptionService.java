@@ -1,4 +1,4 @@
-package com.example.dataware.todolist.service;
+package com.example.dataware.todolist.encryption;
 
 import org.springframework.security.crypto.encrypt.TextEncryptor;
 import org.springframework.stereotype.Service;

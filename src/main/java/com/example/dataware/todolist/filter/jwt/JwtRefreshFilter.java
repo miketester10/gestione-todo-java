@@ -9,13 +9,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.example.dataware.todolist.encryption.EncryptionService;
 import com.example.dataware.todolist.entity.User;
 import com.example.dataware.todolist.filter.FilterErrorResponseWriter;
 import com.example.dataware.todolist.filter.jwt.enums.TokenType;
 import com.example.dataware.todolist.filter.jwt.payload.JwtPayload;
 import com.example.dataware.todolist.filter.jwt.service.JwtService;
 import com.example.dataware.todolist.repository.UserRepository;
-import com.example.dataware.todolist.service.EncryptionService;
 
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;

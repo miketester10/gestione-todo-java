@@ -76,6 +76,9 @@ src/main/java/com/example/dataware/todolist/
 │       └── builder/
 │           ├── SuccessResponse.java         # Modello risposta successo
 │           └── SuccessResponseBuilder.java  # Builder per risposte di successo
+├── encryption/
+│   ├── EncryptionProperties.java    # Chiave e salt per la cifratura dei refresh token
+│   └── EncryptionService.java       # Cifratura e decifratura dei refresh token
 ├── entity/
 │   ├── BaseEntity.java              # Entità base con id, createdAt, updatedAt
 │   ├── enums/
@@ -127,11 +130,10 @@ src/main/java/com/example/dataware/todolist/
 │   │   ├── AuthService.java         # Interfaccia servizio autenticazione
 │   │   ├── TodoService.java         # Interfaccia servizio todo
 │   │   └── UserService.java         # Interfaccia servizio utente
-│   ├── implementation/
-│   │   ├── AuthServiceImpl.java     # Implementazione servizio autenticazione
-│   │   ├── TodoServiceImpl.java     # Implementazione servizio todo
-│   │   └── UserServiceImpl.java     # Implementazione servizio utente
-│   └── EncryptionService.java       # Servizio crittografia/decrittografia refresh token
+│   └── implementation/
+│       ├── AuthServiceImpl.java     # Implementazione servizio autenticazione
+│       ├── TodoServiceImpl.java     # Implementazione servizio todo
+│       └── UserServiceImpl.java     # Implementazione servizio utente
 ├── redis/
 │   ├── RedisProperties.java         # Host, porta e password opzionale di Redis
 │   └── RedisService.java            # Servizio wrapper per operazioni Redis (set, get, delete)
@@ -657,6 +659,20 @@ REDIS_PASSWORD=
 
 ### application.properties
 
+Per JWT, cifratura e S3, tutte le variabili sono obbligatorie. In `${NOME_VARIABILE:}` i due punti indicano che Spring usa una stringa vuota se la variabile manca.
+
+```properties
+security.jwt.access-secret=${JWT_ACCESS_SECRET:}
+security.jwt.access-expiration=${JWT_ACCESS_EXPIRATION:}
+security.jwt.refresh-secret=${JWT_REFRESH_SECRET:}
+security.jwt.refresh-expiration=${JWT_REFRESH_EXPIRATION:}
+```
+
+- `@NotBlank` rifiuta i secret JWT, la chiave e il salt di cifratura e i cinque campi S3 se sono vuoti o contengono solo spazi.
+- Spring converte le durate JWT in `Duration`. Se una durata manca o è vuota, il campo resta `null` e `@NotNull` blocca l'avvio. Se il formato è errato, la conversione fallisce. I valori `2h` e `7d` sono esempi da impostare nel file `.env`.
+
+Per Redis, la password è facoltativa. Se mancano host o porta, Spring usa rispettivamente `localhost` e `6379`.
+
 Il file `application.properties` è configurato con:
 
 - **Porta server:** 3001
@@ -1072,7 +1088,8 @@ Il sistema utilizza due filtri separati per gestire i diversi tipi di token:
 - **JwtConfig** crea due bean di tipo `SecretKey`, uno per gli access token (`accessKey`) e uno per i refresh token (`refreshKey`).
 - **JwtService** usa `@Qualifier` nel costruttore per distinguere le chiavi e genera e verifica i token con la chiave corrispondente.
 - Ogni filtro JWT chiama `JwtService.extractPayload()` una sola volta per token. Il metodo verifica firma e scadenza e ricava ID ed email dai claim. Per gli access token include anche il ruolo. Il filtro di refresh verifica inoltre che il token corrisponda a quello salvato per l'utente.
-- **EncryptionConfig** crea il bean `TextEncryptor` di Spring Security Crypto usando `security.encryption.key` e `security.encryption.salt`.
+- **EncryptionProperties** raggruppa `security.encryption.key` e `security.encryption.salt`. All'avvio Spring verifica che entrambi i valori siano presenti e contengano almeno un carattere diverso da uno spazio bianco.
+- **EncryptionConfig** riceve `EncryptionProperties` tramite costruttore e usa la chiave e il salt per creare il bean `TextEncryptor` di Spring Security Crypto.
 - **EncryptionService** riceve `TextEncryptor` tramite costruttore e lo usa per cifrare e decifrare i refresh token.
 - **AuthService**: Gestisce login, logout e refresh token, coordinando JwtService e EncryptionService
 
