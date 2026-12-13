@@ -56,7 +56,7 @@ src/main/java/com/example/dataware/todolist/
 │   ├── PasswordEncoderConfig.java   # Bean PasswordEncoder con BCrypt
 │   ├── TikaConfig.java              # Bean Apache Tika per il rilevamento del tipo MIME
 │   ├── SecurityConfig.java          # Configurazione Spring Security
-│   ├── S3Config.java                # Configurazione client AWS S3
+│   ├── S3Config.java                # Bean s3Client con credenziali e regione AWS
 │   └── RedisConfig.java             # Configurazione Redis e Bucket4j per rate limiting
 ├── controller/
 │   ├── AuthController.java          # Endpoint autenticazione
@@ -131,15 +131,15 @@ src/main/java/com/example/dataware/todolist/
 │   │   ├── TodoService.java         # Interfaccia servizio todo
 │   │   └── UserService.java         # Interfaccia servizio utente
 │   └── implementation/
-│       ├── AuthServiceImpl.java     # Implementazione servizio autenticazione
+│       ├── AuthServiceImpl.java     # Autenticazione e avatar predefinito alla registrazione
 │       ├── TodoServiceImpl.java     # Implementazione servizio todo
-│       └── UserServiceImpl.java     # Implementazione servizio utente
+│       └── UserServiceImpl.java     # Gestione utenti e immagini profilo tramite s3Service
 ├── redis/
 │   ├── RedisProperties.java         # Host, porta e password opzionale di Redis
 │   └── RedisService.java            # Servizio wrapper per operazioni Redis (set, get, delete)
 ├── s3/
-│   ├── S3Properties.java            # Proprietà configurazione S3
-│   └── S3Service.java               # Servizio gestione upload/delete file su S3
+│   ├── S3Properties.java            # Proprietà validate di s3.aws, tra cui s3Bucket
+│   └── S3Service.java               # Caricamento e rimozione dei file tramite s3Client
 └── util/
     ├── fileValidation/
     │   ├── ImageValidation.java      # Componente Spring per la validazione delle immagini
@@ -1195,8 +1195,9 @@ L'applicazione usa **Apache Tika** per rilevare il tipo MIME delle immagini prof
 
 - **`TikaConfig`** registra `Tika` come `@Bean` con lo scope singleton predefinito di Spring.
 - **`ImageValidation`** è un `@Component` che riceve `Tika` tramite costruttore. Il metodo di istanza `validateAndGetImageMimeType()` rileva il tipo MIME dal contenuto del file e restituisce il valore corrispondente di `ImageMimeType`.
-- **`S3Service`** riceve `ImageValidation` tramite costruttore e lo usa in `uploadUserProfileImage()` prima di inviare il file a S3.
-- **`UserServiceImpl`** coordina il caricamento, l'aggiornamento dell'URL nel database e la rimozione dell'immagine precedente.
+- **`S3Service`** riceve `s3Client`, `s3Properties` e `imageValidation` tramite costruttore. In `uploadUserProfileImage()` valida il file prima di caricarlo.
+- **`AuthServiceImpl`** imposta l'avatar alla registrazione con `s3Properties.getDefaultAvatarUrl()`.
+- **`UserServiceImpl`** delega a `s3Service` il caricamento e la rimozione dei file. Aggiorna l'URL nel database e usa `s3Properties` per ripristinare l'avatar predefinito.
 
 ### Validazione
 
@@ -1217,11 +1218,17 @@ Quando l'utente rimuove l'immagine, `deleteProfileImage()` richiede l'eliminazio
 
 ### Configurazione S3
 
-Il client S3 viene configurato in `S3Config` utilizzando:
+`S3Properties` associa le proprietà con prefisso `s3.aws` ai campi Java. All'avvio, `@Validated` e `@NotBlank` rendono obbligatori tutti e cinque i valori.
 
-- **Credentials**: Access Key ID e Secret Access Key da variabili d'ambiente
-- **Region**: Regione AWS configurabile
-- **Bucket**: Nome del bucket S3 per lo storage
+| Variabile d'ambiente | Proprietà in `application.properties` | Campo in `S3Properties` |
+|---|---|---|
+| `AWS_ACCESS_KEY_ID` | `s3.aws.access-key-id` | `accessKeyId` |
+| `AWS_SECRET_ACCESS_KEY` | `s3.aws.secret-access-key` | `secretAccessKey` |
+| `AWS_REGION` | `s3.aws.region` | `region` |
+| `AWS_S3_BUCKET` | `s3.aws.s3-bucket` | `s3Bucket` |
+| `DEFAULT_AVATAR_URL` | `s3.aws.default-avatar-url` | `defaultAvatarUrl` |
+
+Il metodo `S3Config.s3Client()` usa le credenziali e la regione per creare il bean `s3Client` di tipo `S3Client`. Per caricare o eliminare un file e per generarne l'URL, `S3Service` specifica il bucket nella singola richiesta con `s3Properties.getS3Bucket()`.
 
 ### Eccezioni Personalizzate
 
