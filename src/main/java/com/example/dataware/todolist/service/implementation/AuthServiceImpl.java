@@ -30,7 +30,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final EncryptionService encryptionService;
-    private final S3Properties S3Properties;
+    private final S3Properties s3Properties;
 
     @Override
     @Transactional
@@ -45,7 +45,7 @@ public class AuthServiceImpl implements AuthService {
                 .nome(userDto.getNome())
                 .email(userDto.getEmail())
                 .password(encodedPassword)
-                .profileImageUrl(S3Properties.getDefaultAvatarUrl())
+                .profileImageUrl(s3Properties.getDefaultAvatarUrl())
                 .build();
 
         return userRepository.save(user);

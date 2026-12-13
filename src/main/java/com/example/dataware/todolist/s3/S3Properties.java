@@ -25,7 +25,7 @@ public class S3Properties {
     private String region;
 
     @NotBlank
-    private String S3Bucket;
+    private String s3Bucket;
 
     @NotBlank
     private String defaultAvatarUrl;

@@ -22,8 +22,8 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 @RequiredArgsConstructor
 public class S3Service {
 
-    private final S3Client S3Client;
-    private final S3Properties S3Properties;
+    private final S3Client s3Client;
+    private final S3Properties s3Properties;
     private final ImageValidation imageValidation;
 
     /**
@@ -44,13 +44,13 @@ public class S3Service {
 
         // Carica l'immagine originale su S3
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(S3Properties.getS3Bucket())
+                .bucket(s3Properties.getS3Bucket())
                 .key(key)
                 .contentType(imageMimeType.getMimeType())
                 .build();
 
         try {
-            S3Client.putObject(
+            s3Client.putObject(
                     putObjectRequest,
                     RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
 
@@ -84,12 +84,12 @@ public class S3Service {
         }
 
         DeleteObjectRequest deleteObjectRequest = DeleteObjectRequest.builder()
-                .bucket(S3Properties.getS3Bucket())
+                .bucket(s3Properties.getS3Bucket())
                 .key(key)
                 .build();
 
         try {
-            S3Client.deleteObject(deleteObjectRequest);
+            s3Client.deleteObject(deleteObjectRequest);
             log.debug("File eliminato con successo da S3: {}", key);
         } catch (Exception e) {
             // Log ma non lanciare eccezione: il file potrebbe non esistere o essere già
@@ -125,10 +125,10 @@ public class S3Service {
      */
     private String buildPublicUrl(String key) {
         GetUrlRequest request = GetUrlRequest.builder()
-                .bucket(S3Properties.getS3Bucket())
+                .bucket(s3Properties.getS3Bucket())
                 .key(key)
                 .build();
-        return S3Client.utilities().getUrl(request).toExternalForm();
+        return s3Client.utilities().getUrl(request).toExternalForm();
     }
 
 }

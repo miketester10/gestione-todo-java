@@ -24,8 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final S3Properties S3Properties;
-    private final S3Service S3Service;
+    private final S3Properties s3Properties;
+    private final S3Service s3Service;
 
     @Override
     @Transactional(readOnly = true)
@@ -50,7 +50,7 @@ public class UserServiceImpl implements UserService {
         String oldImageUrl = user.getProfileImageUrl();
 
         // Carica la nuova immagine su S3
-        String newUrl = S3Service.uploadUserProfileImage(user.getId(), file);
+        String newUrl = s3Service.uploadUserProfileImage(user.getId(), file);
 
         // Aggiorna lo User nel DB PRIMA di eliminare il vecchio file
         // Questo garantisce che se il salvataggio fallisce, il vecchio file rimane
@@ -70,13 +70,13 @@ public class UserServiceImpl implements UserService {
         String oldImageUrl = user.getProfileImageUrl();
 
         // Se l'immagine è già quella di default, non serve fare nulla
-        if (S3Properties.getDefaultAvatarUrl().equals(oldImageUrl)) {
+        if (s3Properties.getDefaultAvatarUrl().equals(oldImageUrl)) {
             return user;
         }
 
         // Elimina il vecchio file e aggiorna il DB
         deleteImageFromS3(oldImageUrl);
-        user.setProfileImageUrl(S3Properties.getDefaultAvatarUrl());
+        user.setProfileImageUrl(s3Properties.getDefaultAvatarUrl());
         return userRepository.save(user);
     }
 
@@ -112,7 +112,7 @@ public class UserServiceImpl implements UserService {
             return;
         }
 
-        if (S3Properties.getDefaultAvatarUrl().equals(imageUrl)) {
+        if (s3Properties.getDefaultAvatarUrl().equals(imageUrl)) {
             return;
         }
 
@@ -120,6 +120,6 @@ public class UserServiceImpl implements UserService {
             return;
         }
 
-        S3Service.deleteFileByUrl(imageUrl);
+        s3Service.deleteFileByUrl(imageUrl);
     }
 }

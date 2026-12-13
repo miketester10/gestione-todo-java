@@ -15,19 +15,19 @@ import software.amazon.awssdk.services.s3.S3Client;
 @RequiredArgsConstructor
 public class S3Config {
 
-        private final S3Properties S3Properties;
+        private final S3Properties s3Properties;
 
         @Bean
-        public S3Client S3Client() {
+        public S3Client s3Client() {
 
                 AwsBasicCredentials credentials = AwsBasicCredentials.create(
-                                S3Properties.getAccessKeyId(),
-                                S3Properties.getSecretAccessKey());
+                                s3Properties.getAccessKeyId(),
+                                s3Properties.getSecretAccessKey());
 
                 return S3Client.builder()
                                 .credentialsProvider(
                                                 StaticCredentialsProvider.create(credentials))
-                                .region(Region.of(S3Properties.getRegion()))
+                                .region(Region.of(s3Properties.getRegion()))
                                 .build();
         }
 
