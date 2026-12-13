@@ -26,6 +26,17 @@ public class ErrorResponse {
     private Instant timestamp = Instant.now(); // formato UTC
 
     /**
+     * Crea il corpo della risposta di errore condiviso da filtri e handler.
+     */
+    public static ErrorResponse of(int statusCode, String reasonPhrase, Object message) {
+        return ErrorResponse.builder()
+                .statusCode(statusCode)
+                .reason(reasonPhrase)
+                .message(message)
+                .build();
+    }
+
+    /**
      * Metodo helper statico per costruire una ResponseEntity con ErrorResponse.
      * 
      * @param statusCode   il codice di stato HTTP
@@ -34,11 +45,7 @@ public class ErrorResponse {
      * @return ResponseEntity con la risposta di errore formattata
      */
     public static ResponseEntity<ErrorResponse> buildResponse(int statusCode, String reasonPhrase, Object message) {
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .statusCode(statusCode)
-                .reason(reasonPhrase)
-                .message(message)
-                .build();
+        ErrorResponse errorResponse = of(statusCode, reasonPhrase, message);
 
         return ResponseEntity.status(statusCode).body(errorResponse);
     }

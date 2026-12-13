@@ -23,11 +23,7 @@ public class FilterErrorResponseWriter {
      * prima che raggiunga il controller.
      */
     public void sendError(HttpServletResponse response, HttpStatus status, String message) throws IOException {
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .statusCode(status.value())
-                .reason(status.getReasonPhrase())
-                .message(message)
-                .build();
+        ErrorResponse errorResponse = ErrorResponse.of(status.value(), status.getReasonPhrase(), message);
 
         String errorResponseString = objectMapper.writeValueAsString(errorResponse);
 

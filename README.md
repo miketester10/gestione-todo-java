@@ -83,7 +83,7 @@ src/main/java/com/example/dataware/todolist/
 │   ├── User.java                    # Entità utente
 │   └── Todo.java                    # Entità todo
 ├── exception/
-│   ├── ErrorResponse.java           # Modello risposta errore con metodo buildResponse()
+│   ├── ErrorResponse.java           # Modello di errore con of() e buildResponse()
 │   ├── CustomExceptionHandler.java  # Gestore eccezioni custom (priorità alta)
 │   ├── GlobalExceptionHandler.java  # Gestore eccezioni native/Spring (priorità bassa)
 │   └── custom/
@@ -895,21 +895,12 @@ Il `GlobalExceptionHandler` gestisce tutte le eccezioni standard di Java/Spring:
 
 Il sistema è stato rifattorizzato per eliminare la duplicazione del codice e migliorare la manutenibilità:
 
-#### 1. Metodo `buildResponse()` in `ErrorResponse`
+#### 1. Metodi `of()` e `buildResponse()` in `ErrorResponse`
 
-Il metodo statico `ErrorResponse.buildResponse()` centralizza la costruzione di `ResponseEntity<ErrorResponse>`:
+`ErrorResponse.of()` crea il corpo dell'errore con codice HTTP, motivo, messaggio e timestamp. Il messaggio può contenere una stringa o una mappa di errori di validazione.
 
-```java
-public static ResponseEntity<ErrorResponse> buildResponse(
-    int statusCode, String reasonPhrase, Object message
-)
-```
-
-**Vantaggi:**
-
-- Elimina la duplicazione tra i due handler
-- Logica di costruzione centralizzata in un unico punto
-- Manutenibilità migliorata (modifiche in un solo posto)
+- Nei filtri, `FilterErrorResponseWriter` chiama `of()` e scrive il corpo in formato JSON nella risposta HTTP.
+- Negli handler, `ErrorResponse.buildResponse()` chiama `of()` e restituisce una `ResponseEntity<ErrorResponse>` con lo stesso codice HTTP.
 
 #### 2. Metodo Helper in `CustomExceptionHandler`
 
