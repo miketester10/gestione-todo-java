@@ -57,39 +57,29 @@ public class JwtAccessFilter extends OncePerRequestFilter {
 
             try {
 
-                Long userId = jwtService.extractUserId(token, TokenType.ACCESS);
-                String email = jwtService.extractEmail(token, TokenType.ACCESS);
-                String role = jwtService.extractRole(token, TokenType.ACCESS);
-                String grantedRole = "ROLE_" + role; // Aggiungiamo prefisso "ROLE_" altrimenti non viene riconosciuto
-                                                     // da @PreAuthorize("hasRole('...')")
+                JwtPayload jwtPayload = jwtService.extractPayload(token, TokenType.ACCESS);
 
-                JwtPayload jwtPayload = JwtPayload.builder()
-                        .userId(userId)
-                        .email(email)
-                        .role(role)
-                        .build();
+                // Il prefisso ROLE_ permette a @PreAuthorize di riconoscere il ruolo.
+                String grantedRole = "ROLE_" + jwtPayload.getRole();
                 SimpleGrantedAuthority authority = new SimpleGrantedAuthority(grantedRole);
 
                 /*
                  * Creiamo manualmente un oggetto Authentication da inserire nel
                  * SecurityContext.
                  *
-                 * - principal (userId, email):
+                 * - principal (userId, email, role):
                  * rappresenta l'identità dell'utente autenticato.
                  * In questo caso usiamo lo userId e l'email estratta dal JWT, già validato
                  * (firma, scadenza e integrità del token sono state verificate prima).
-                 * N.B. sarà poi accessibile nei controlloer con @AuthenticationPrincipal
+                 * N.B. sarà poi accessibile nei controller con @AuthenticationPrincipal
                  *
                  * - credentials (null):
                  * non passiamo password o segreti perché l'autenticazione
                  * NON avviene tramite username/password,
                  * ma tramite un JWT già considerato valido.
                  *
-                 * - authorities (List.of()):
-                 * elenco dei ruoli/permessi dell'utente.
-                 * Viene lasciato vuoto perché:
-                 * - l'app non usa ruoli
-                 * - oppure i ruoli non sono necessari in questo contesto.
+                 * - authorities (List.of(authority)):
+                 * contiene il ruolo ricavato dall'access token.
                  *
                  * Usando il costruttore con le authorities, Spring Security
                  * considera automaticamente l'Authentication come AUTENTICATA.

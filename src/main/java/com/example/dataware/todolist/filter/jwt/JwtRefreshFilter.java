@@ -61,21 +61,15 @@ public class JwtRefreshFilter extends OncePerRequestFilter {
             try {
 
                 // 1. Estrazione dati token (già valida firma e scadenza)
-                Long userId = jwtService.extractUserId(token, TokenType.REFRESH);
-                String email = jwtService.extractEmail(token, TokenType.REFRESH);
+                JwtPayload jwtPayload = jwtService.extractPayload(token, TokenType.REFRESH);
 
                 // 2. Recupera utente e valida refresh token
-                User user = userRepository.findByEmail(email)
+                User user = userRepository.findByEmail(jwtPayload.getEmail())
                         .orElseThrow(() -> new JwtException("User not found"));
 
                 validateStoredRefreshToken(user, token);
 
                 // 3. Crea l'Authentication e aggiorna SecurityContext
-                JwtPayload jwtPayload = JwtPayload.builder()
-                        .userId(userId)
-                        .email(email)
-                        .build();
-
                 /*
                  * Creiamo manualmente un oggetto Authentication da inserire nel
                  * SecurityContext.

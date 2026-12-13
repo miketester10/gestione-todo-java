@@ -102,7 +102,7 @@ src/main/java/com/example/dataware/todolist/
 │   │   ├── enums/
 │   │   │   └── TokenType.java       # Enum per distinguere ACCESS e REFRESH token
 │   │   ├── payload/
-│   │   │   └── JwtPayload.java      # Payload JWT (userId, email, role)
+│   │   │   └── JwtPayload.java      # Principal con userId, email e ruolo solo per access token
 │   │   ├── service/
 │   │   │   └── JwtService.java      # Servizio gestione JWT (generazione e validazione)
 │   │   ├── JwtAccessFilter.java     # Filtro per validazione access token
@@ -1071,6 +1071,7 @@ Il sistema utilizza due filtri separati per gestire i diversi tipi di token:
 - **JwtProperties** raggruppa le proprietà `security.jwt` e converte le durate in `Duration`.
 - **JwtConfig** crea due bean di tipo `SecretKey`, uno per gli access token (`accessKey`) e uno per i refresh token (`refreshKey`).
 - **JwtService** usa `@Qualifier` nel costruttore per distinguere le chiavi e genera e verifica i token con la chiave corrispondente.
+- Ogni filtro JWT chiama `JwtService.extractPayload()` una sola volta per token. Il metodo verifica firma e scadenza e ricava ID ed email dai claim. Per gli access token include anche il ruolo. Il filtro di refresh verifica inoltre che il token corrisponda a quello salvato per l'utente.
 - **EncryptionConfig** crea il bean `TextEncryptor` di Spring Security Crypto usando `security.encryption.key` e `security.encryption.salt`.
 - **EncryptionService** riceve `TextEncryptor` tramite costruttore e lo usa per cifrare e decifrare i refresh token.
 - **AuthService**: Gestisce login, logout e refresh token, coordinando JwtService e EncryptionService

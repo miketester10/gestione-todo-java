@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.example.dataware.todolist.entity.User;
 import com.example.dataware.todolist.filter.jwt.JwtProperties;
 import com.example.dataware.todolist.filter.jwt.enums.TokenType;
+import com.example.dataware.todolist.filter.jwt.payload.JwtPayload;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -67,18 +68,18 @@ public class JwtService {
                 .getBody();
     }
 
-    public String extractEmail(String token, TokenType tokenType) {
-        return extractAllClaims(token, tokenType).getSubject();
-    }
+    /**
+     * Verifica il token una sola volta e ricava il principal dai claim validati.
+     * Il ruolo viene utilizzato solo per gli access token.
+     */
+    public JwtPayload extractPayload(String token, TokenType tokenType) {
+        Claims claims = extractAllClaims(token, tokenType);
 
-    public Long extractUserId(String token, TokenType tokenType) {
-        return extractAllClaims(token, tokenType)
-                .get("userId", Long.class);
-    }
-
-    public String extractRole(String token, TokenType tokenType) {
-        return extractAllClaims(token, tokenType)
-                .get("role", String.class);
+        return JwtPayload.builder()
+                .userId(claims.get("userId", Long.class))
+                .email(claims.getSubject())
+                .role(tokenType == TokenType.ACCESS ? claims.get("role", String.class) : null)
+                .build();
     }
 
     /**
