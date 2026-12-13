@@ -1,4 +1,4 @@
-package com.example.dataware.todolist.service;
+package com.example.dataware.todolist.redis;
 
 import org.springframework.stereotype.Service;
 

@@ -1,5 +1,10 @@
 package com.example.dataware.todolist.config;
 
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import com.example.dataware.todolist.redis.RedisProperties;
+
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import io.github.bucket4j.redis.lettuce.Bucket4jLettuce;
 import io.lettuce.core.RedisClient;
@@ -8,10 +13,8 @@ import io.lettuce.core.api.StatefulRedisConnection;
 import io.lettuce.core.codec.ByteArrayCodec;
 import io.lettuce.core.codec.RedisCodec;
 import io.lettuce.core.codec.StringCodec;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 /**
  * Configurazione di Redis per l'applicazione.
@@ -29,16 +32,10 @@ import org.springframework.context.annotation.Configuration;
  */
 @Slf4j
 @Configuration
+@RequiredArgsConstructor
 public class RedisConfig {
 
-    @Value("${spring.data.redis.host}")
-    private String redisHost;
-
-    @Value("${spring.data.redis.port}")
-    private int redisPort;
-
-    @Value("${spring.data.redis.password}")
-    private String redisPassword;
+    private final RedisProperties redisProperties;
 
     // --------------------------
     // Connessione Lettuce generica
@@ -49,9 +46,10 @@ public class RedisConfig {
     // ed evitare memory leak.
     public RedisClient redisClient() {
         Builder uriBuilder = Builder
-                .redis(redisHost)
-                .withPort(redisPort);
+                .redis(redisProperties.getHost())
+                .withPort(redisProperties.getPort());
 
+        String redisPassword = redisProperties.getPassword();
         if (redisPassword != null && !redisPassword.isEmpty()) {
             uriBuilder.withPassword(redisPassword.toCharArray());
         }

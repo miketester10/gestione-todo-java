@@ -131,7 +131,9 @@ src/main/java/com/example/dataware/todolist/
 │   │   ├── AuthServiceImpl.java     # Implementazione servizio autenticazione
 │   │   ├── TodoServiceImpl.java     # Implementazione servizio todo
 │   │   └── UserServiceImpl.java     # Implementazione servizio utente
-│   ├── EncryptionService.java       # Servizio crittografia/decrittografia refresh token
+│   └── EncryptionService.java       # Servizio crittografia/decrittografia refresh token
+├── redis/
+│   ├── RedisProperties.java         # Host, porta e password opzionale di Redis
 │   └── RedisService.java            # Servizio wrapper per operazioni Redis (set, get, delete)
 ├── s3/
 │   ├── S3Properties.java            # Proprietà configurazione S3
@@ -1275,7 +1277,8 @@ Il progetto implementa un sistema completo di **rate limiting distribuito** util
    - Facilmente estendibile per aggiungere nuovi endpoint
 
 4. **RedisConfig**: Configurazione Redis e Bucket4j
-   - Configura Lettuce client per connessione a Redis
+   - Riceve tramite costruttore `RedisProperties`, che raggruppa le proprietà `spring.data.redis`. All'avvio Spring verifica che l'host non sia vuoto e che la porta sia compresa tra 1 e 65535.
+   - Crea un client Lettuce con due connessioni separate per Bucket4j e `RedisService`.
    - Configura ProxyManager per Bucket4j con supporto distribuito
    - Supporta autenticazione Redis (password opzionale)
 
