@@ -4,11 +4,10 @@ import java.io.IOException;
 import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.example.dataware.todolist.exception.ErrorResponse;
+import com.example.dataware.todolist.filter.FilterErrorResponseWriter;
 import com.example.dataware.todolist.filter.rateLimiter.enums.RateLimitEndpoint;
 import com.example.dataware.todolist.filter.rateLimiter.service.RateLimiteService;
 import com.example.dataware.todolist.filter.rateLimiter.service.RateLimiteService.RateLimitResult;
@@ -19,7 +18,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Filtro per applicare il rate limiting agli endpoint configurati.
@@ -31,7 +29,7 @@ import tools.jackson.databind.ObjectMapper;
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private final RateLimiteService rateLimiteService;
-    private final ObjectMapper objectMapper;
+    private final FilterErrorResponseWriter filterErrorResponseWriter;
 
     /**
      * Applica il filtro solo agli endpoint presenti nell'enum RateLimitEndpoint.
@@ -72,9 +70,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         if (!rateLimitResult.isAllowed()) {
             log.warn("Rate limit exceeded for IP: {} on path: {}", clientIp, request.getRequestURI());
-            sendError(response, "Too many requests. Maximum " + MAX_REQUESTS + " requests per " +
+            String message = "Too many requests. Maximum " + MAX_REQUESTS + " requests per " +
                     (WINDOW_SECONDS >= 60 ? (WINDOW_SECONDS / 60) + " minute(s)" : WINDOW_SECONDS + " second(s)")
-                    + " allowed.");
+                    + " allowed.";
+            filterErrorResponseWriter.sendError(response, HttpStatus.TOO_MANY_REQUESTS, message);
             return;
         }
 
@@ -117,21 +116,5 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (rateLimitResult.getResetTimeSeconds() != null) {
             response.setHeader("X-RateLimit-Reset", String.valueOf(rateLimitResult.getResetTimeSeconds()));
         }
-    }
-
-    private void sendError(HttpServletResponse response, String message) throws IOException {
-        HttpStatus status = HttpStatus.TOO_MANY_REQUESTS;
-
-        ErrorResponse errorResponseObj = ErrorResponse.builder()
-                .statusCode(status.value())
-                .reason(status.getReasonPhrase())
-                .message(message)
-                .build();
-
-        String errorResponseString = objectMapper.writeValueAsString(errorResponseObj);
-
-        response.setContentType(MediaType.APPLICATION_JSON.toString());
-        response.setStatus(status.value());
-        response.getWriter().write(errorResponseString);
     }
 }

@@ -4,14 +4,13 @@ import java.io.IOException;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.example.dataware.todolist.entity.User;
-import com.example.dataware.todolist.exception.ErrorResponse;
+import com.example.dataware.todolist.filter.FilterErrorResponseWriter;
 import com.example.dataware.todolist.filter.jwt.enums.TokenType;
 import com.example.dataware.todolist.filter.jwt.payload.JwtPayload;
 import com.example.dataware.todolist.filter.jwt.service.JwtService;
@@ -27,7 +26,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import tools.jackson.databind.ObjectMapper;
 
 @Slf4j // Logger
 @Component
@@ -37,7 +35,7 @@ public class JwtRefreshFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final EncryptionService encryptionService;
-    private final ObjectMapper objectMapper;
+    private final FilterErrorResponseWriter filterErrorResponseWriter;
 
     /**
      * Eseguire il filtro solo sull'endpoint /auth/refresh-token
@@ -127,19 +125,20 @@ public class JwtRefreshFilter extends OncePerRequestFilter {
 
             } catch (ExpiredJwtException e) {
                 log.warn("JWT scaduto: {}", e.getMessage());
-                sendError(response, "JWT token expired");
+                filterErrorResponseWriter.sendError(response, HttpStatus.UNAUTHORIZED, "JWT token expired");
                 return;
             } catch (MalformedJwtException | SecurityException e) {
                 log.warn("JWT non valido: {}", e.getMessage());
-                sendError(response, "Invalid JWT token");
+                filterErrorResponseWriter.sendError(response, HttpStatus.UNAUTHORIZED, "Invalid JWT token");
                 return;
             } catch (JwtException e) {
                 log.warn("Errore JWT generico: {}", e.getMessage());
-                sendError(response, "Invalid JWT token");
+                filterErrorResponseWriter.sendError(response, HttpStatus.UNAUTHORIZED, "Invalid JWT token");
                 return;
             }
         } else {
-            sendError(response, "Missing or malformed Authorization header");
+            filterErrorResponseWriter.sendError(response, HttpStatus.UNAUTHORIZED,
+                    "Missing or malformed Authorization header");
             return;
         }
     }
@@ -157,21 +156,4 @@ public class JwtRefreshFilter extends OncePerRequestFilter {
             throw new JwtException("Stored refresh token doesn't match provided token");
         }
     }
-
-    private void sendError(HttpServletResponse response, String message) throws IOException {
-        HttpStatus status = HttpStatus.UNAUTHORIZED;
-
-        ErrorResponse errorResponseObj = ErrorResponse.builder()
-                .statusCode(status.value())
-                .reason(status.getReasonPhrase())
-                .message(message)
-                .build();
-
-        String errorResponseString = objectMapper.writeValueAsString(errorResponseObj);
-
-        response.setContentType(MediaType.APPLICATION_JSON.toString());
-        response.setStatus(status.value());
-        response.getWriter().write(errorResponseString);
-    }
-
 }

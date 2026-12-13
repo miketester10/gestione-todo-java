@@ -97,6 +97,7 @@ src/main/java/com/example/dataware/todolist/
 │       ├── TodoNotFoundException.java       # Eccezione todo non trovato
 │       └── UserNotFoundException.java       # Eccezione utente non trovato
 ├── filter/
+│   ├── FilterErrorResponseWriter.java  # Risposte JSON per gli errori dei filtri
 │   ├── jwt/
 │   │   ├── enums/
 │   │   │   └── TokenType.java       # Enum per distinguere ACCESS e REFRESH token
@@ -838,11 +839,18 @@ GET /users?page=3&limit=20
 
 ## 🔒 Gestione Errori
 
-L'applicazione utilizza un sistema di gestione errori rifattorizzato e centralizzato con due handler separati per una migliore organizzazione e manutenibilità.
+I filtri e i controller usano lo stesso modello JSON `ErrorResponse`.
 
-### Architettura
+### Errori nei filtri
 
-Il sistema di gestione errori è diviso in due handler con priorità diversa:
+Quando un filtro interrompe la richiesta, `FilterErrorResponseWriter` serializza `ErrorResponse` con `ObjectMapper` e scrive il JSON direttamente nella risposta HTTP.
+
+- `JwtAccessFilter` e `JwtRefreshFilter` restituiscono **401 Unauthorized** per token mancanti, non validi o scaduti.
+- `RateLimitFilter` restituisce **429 Too Many Requests** quando il client supera il limite e mantiene gli header `X-RateLimit-*`.
+
+### Errori nei controller
+
+Spring MVC gestisce le eccezioni tramite due handler con priorità diversa:
 
 1. **`CustomExceptionHandler`** (`@Order(HIGHEST_PRECEDENCE)`)
 
