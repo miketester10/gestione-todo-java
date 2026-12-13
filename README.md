@@ -49,7 +49,10 @@ Applicazione backend che fornisce un sistema completo di gestione di todo list c
 
 ```
 src/main/java/com/example/dataware/todolist/
+├── TodolistApplication.java         # Avvio dell'applicazione Spring Boot
 ├── config/
+│   ├── PasswordEncoderConfig.java   # Bean PasswordEncoder con BCrypt
+│   ├── TikaConfig.java              # Bean Apache Tika per il rilevamento del tipo MIME
 │   ├── SecurityConfig.java          # Configurazione Spring Security
 │   ├── S3Config.java                # Configurazione client AWS S3
 │   └── RedisConfig.java             # Configurazione Redis e Bucket4j per rate limiting
@@ -96,7 +99,7 @@ src/main/java/com/example/dataware/todolist/
 │   │   ├── enums/
 │   │   │   └── TokenType.java       # Enum per distinguere ACCESS e REFRESH token
 │   │   ├── payload/
-│   │   │   └── JwtPayload.java      # Payload JWT (userId, email)
+│   │   │   └── JwtPayload.java      # Payload JWT (userId, email, role)
 │   │   ├── service/
 │   │   │   └── JwtService.java      # Servizio gestione JWT (generazione e validazione)
 │   │   ├── JwtAccessFilter.java     # Filtro per validazione access token
@@ -108,8 +111,8 @@ src/main/java/com/example/dataware/todolist/
 │       │   └── RateLimiteService.java  # Servizio rate limiting con Bucket4j e Redis
 │       └── RateLimitFilter.java     # Filtro per applicare rate limiting
 ├── mapper/
-│   ├── TodoMapper.java              # Interfaccia MapStruct per mapping Todo ↔ DTO
-│   └── UserMapper.java              # Interfaccia MapStruct per mapping User ↔ DTO
+│   ├── TodoMapper.java              # Interfaccia MapStruct per mapping Todo → TodoResponse
+│   └── UserMapper.java              # Interfaccia MapStruct per mapping User → UserResponse
 │   # ⚠️ Le implementazioni sono auto-generate da MapStruct durante la compilazione
 │   # 📁 Posizione: target/generated-sources/annotations/com/example/dataware/todolist/mapper/
 ├── repository/
@@ -131,7 +134,7 @@ src/main/java/com/example/dataware/todolist/
 │   └── S3Service.java               # Servizio gestione upload/delete file su S3
 └── util/
     ├── fileValidation/
-    │   ├── ImageValidation.java      # Validazione file immagine con Apache Tika
+    │   ├── ImageValidation.java      # Componente Spring per la validazione delle immagini
     │   └── enums/
     │       └── ImageMimeType.java    # Enum tipi MIME supportati (JPEG, PNG, WEBP, GIF, HEIC, HEIF)
     └── sort/
@@ -1161,51 +1164,31 @@ public class UserController {
 
 ## 📸 Gestione Immagini Profilo con AWS S3
 
-Il progetto implementa un sistema completo di gestione immagini profilo utilizzando **Amazon S3** per lo storage e **Apache Tika** per la validazione sicura dei file.
-
-### Caratteristiche
-
-- **Storage su S3**: Le immagini profilo vengono caricate su Amazon S3 invece che sul filesystem locale
-- **Validazione Robusta**: Utilizzo di **Apache Tika** per rilevare il MIME type dal contenuto del file (magic numbers), non dall'estensione
-- **Formati Supportati**: JPEG, PNG, WEBP, GIF, HEIC, HEIF
-- **Gestione Rollback**: Il vecchio file viene eliminato solo dopo il successo dell'upload e del salvataggio nel database
-- **Avatar Default**: Sistema di fallback con avatar di default configurabile
-- **Dimensione Massima**: 20MB per file (configurabile in `application.properties`)
+L'applicazione usa **Apache Tika** per rilevare il tipo MIME delle immagini profilo e **Amazon S3** per archiviarle.
 
 ### Architettura
 
-#### Componenti Principali
+- **`TikaConfig`** registra `Tika` come `@Bean` con lo scope singleton predefinito di Spring.
+- **`ImageValidation`** è un `@Component` che riceve `Tika` tramite costruttore. Il metodo di istanza `validateAndGetImageMimeType()` rileva il tipo MIME dal contenuto del file e restituisce il valore corrispondente di `ImageMimeType`.
+- **`S3Service`** riceve `ImageValidation` tramite costruttore e lo usa in `uploadUserProfileImage()` prima di inviare il file a S3.
+- **`UserServiceImpl`** coordina il caricamento, l'aggiornamento dell'URL nel database e la rimozione dell'immagine precedente.
 
-1. **S3Service**: Gestisce upload e delete dei file su S3
+### Validazione
 
-   - `uploadUserProfileImage()`: Carica un'immagine profilo su S3
-   - `deleteFileByUrl()`: Elimina un file da S3 usando il suo URL pubblico
-   - `extractKeyFromUrl()`: Estrae la key S3 dall'URL (supporta virtual-hosted style)
-
-2. **ImageValidation**: Valida i file immagine
-
-   - `validateAndGetImageMimeType()`: Rileva il MIME type dal contenuto usando Apache Tika
-   - Supporta solo formati immagine validi e sicuri
-
-3. **UserService**: Coordina le operazioni
-   - `updateProfileImage()`: Gestisce l'upload con rollback in caso di errore
-   - `deleteProfileImage()`: Elimina l'immagine e ripristina il default
-   - `deleteImageFromS3()`: Metodo privato per eliminazione sicura
+- I formati ammessi da `ImageMimeType` sono JPEG, PNG, WEBP, GIF, HEIC e HEIF.
+- `ImageValidation` solleva `EmptyFileException` per un file nullo o vuoto e `InvalidFileTypeException` per un tipo MIME non supportato o un errore di lettura.
+- In `application.properties`, i limiti per il singolo file e per l'intera richiesta multipart sono entrambi impostati a 20 MB.
 
 ### Flusso di Upload
 
-1. **Validazione**: Il file viene validato con Apache Tika per verificare che sia un'immagine valida
-2. **Upload S3**: L'immagine viene caricata su S3 con path: `users/{userId}/profile.{ext}`
-3. **Salvataggio DB**: L'URL dell'immagine viene salvato nel database
-4. **Eliminazione Vecchio File**: Solo dopo il successo del salvataggio, il vecchio file viene eliminato da S3
+1. `S3Service` valida il file e ricava l'estensione dal tipo MIME rilevato.
+2. Carica l'immagine su S3 con la chiave `users/{userId}/profile.{ext}` e restituisce l'URL pubblico.
+3. `UserServiceImpl.updateProfileImage()` aggiorna l'URL dell'utente e chiama `userRepository.save()`.
+4. Se l'URL precedente è presente, diverso dal nuovo e diverso dall'avatar predefinito, il servizio ne richiede l'eliminazione da S3.
 
-### Sicurezza
+Con la stessa estensione, il caricamento riscrive l'oggetto alla stessa chiave S3. Un eventuale rollback della transazione sul database non annulla le operazioni su S3.
 
-- ✅ **Validazione Contenuto**: Il MIME type viene rilevato dal contenuto, non dall'estensione (previene attacchi di tipo spoofing)
-- ✅ **Formati Limitati**: Solo formati immagine sicuri sono supportati
-- ✅ **Dimensione Massima**: Limite di 20MB per prevenire DoS
-- ✅ **Rollback Sicuro**: Il vecchio file non viene eliminato se l'upload o il salvataggio falliscono
-- ✅ **Protezione Default**: L'avatar di default non viene mai eliminato
+Quando l'utente rimuove l'immagine, `deleteProfileImage()` richiede l'eliminazione del file personalizzato e ripristina l'URL dell'avatar predefinito.
 
 ### Configurazione S3
 
