@@ -24,6 +24,7 @@ public class S3Service {
 
     private final S3Client S3Client;
     private final S3Properties S3Properties;
+    private final ImageValidation imageValidation;
 
     /**
      * Carica un'immagine profilo su S3 mantenendo il formato originale.
@@ -36,7 +37,7 @@ public class S3Service {
     public String uploadUserProfileImage(Long userId, MultipartFile file) {
 
         // Valida il file (verifica che sia un'immagine valida)
-        ImageMimeType imageMimeType = ImageValidation.validateAndGetImageMimeType(file);
+        ImageMimeType imageMimeType = imageValidation.validateAndGetImageMimeType(file);
 
         String ext = imageMimeType.getExtension();
         String key = "users/" + userId + "/profile" + ext;
